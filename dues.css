@@ -1,0 +1,275 @@
+/* ============================================================
+   Dues page — colourful ledger skin.
+   Tokens, cards, inputs, buttons, modals and toasts come from
+   style.css; this file only adds the page's own colour story:
+   a soft wash, semantic direction colour in form + buckets.
+   ============================================================ */
+
+/* ---------- Page wash ---------- */
+body {
+  background-color: #f5f7fd;
+  background-image:
+    radial-gradient(900px 520px at 6% -12%, rgba(91, 108, 255, 0.16), transparent 68%),
+    radial-gradient(780px 480px at 98% -6%, rgba(245, 158, 11, 0.15), transparent 66%),
+    radial-gradient(760px 520px at 62% 108%, rgba(16, 185, 129, 0.13), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* ---------- Add entry panel ---------- */
+.add-panel {
+  padding: 22px;
+  border: 1px solid #e6e9f7;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfbff 100%);
+  box-shadow: 0 10px 30px rgba(30, 36, 51, 0.07);
+}
+.add-panel h2 {
+  position: relative;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.add-panel h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 54px;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--primary), #8b5cf6);
+}
+
+.add-row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.add-row .f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.add-row .flabel { font-size: 0.82rem; font-weight: 600; color: #4a5168; white-space: nowrap; }
+.add-row .f-direction { flex: 0 1 296px; }
+.add-row .f-amount { flex: 0 1 148px; }
+.add-row .f-person { flex: 1 1 170px; }
+.add-row .f-date { flex: 0 1 170px; }
+.add-row .f-purpose { flex: 1 1 190px; }
+.add-row input,
+.add-row .seg button { height: 47px; }
+.add-row .seg { gap: 6px; }
+.add-row .seg button { font-size: 0.8rem; padding: 0 8px; }
+
+.add-row .btn.primary {
+  flex: 0 0 148px;
+  height: 47px;
+  background: linear-gradient(135deg, var(--primary) 0%, #8b5cf6 100%);
+  box-shadow: 0 8px 20px rgba(91, 108, 255, 0.32);
+}
+.add-row .btn.primary:hover {
+  background: linear-gradient(135deg, var(--primary-dark) 0%, #7c4cf0 100%);
+  box-shadow: 0 10px 24px rgba(91, 108, 255, 0.38);
+}
+
+/* Amount field with a tinted currency badge */
+.amt-wrap {
+  display: flex; align-items: center; gap: 8px; height: 47px; padding: 0 12px;
+  background: #fbfcff; border: 1.5px solid var(--border); border-radius: 11px;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.amt-wrap > span {
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 7px;
+  background: linear-gradient(135deg, #eef0ff, #e9e4ff);
+  color: var(--primary-dark);
+  font-size: 0.78rem; font-weight: 800; line-height: 1;
+}
+.amt-wrap input {
+  flex: 1; min-width: 0; padding: 0; background: none;
+  border: 0; border-radius: 0; box-shadow: none; font-size: 0.92rem;
+}
+.amt-wrap:focus-within {
+  background: #fff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(91, 108, 255, 0.14);
+}
+
+/* ---------- Direction control ---------- */
+.seg { display: flex; gap: 8px; }
+.seg button {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
+  height: 44px; padding: 0 10px;
+  font: inherit; font-size: 0.86rem; font-weight: 600; color: #5a6178;
+  background: #fbfcff; border: 1.5px solid var(--border); border-radius: 11px; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.seg button i { font-size: 17px; line-height: 1; }
+.seg button:hover { background: #f5f7fd; }
+
+/* Selected state takes the colour of the bucket it feeds. */
+.seg button[data-dir="get"][aria-pressed="true"] {
+  background: linear-gradient(180deg, #e8faf2, #dcf7ec);
+  border-color: #6ddcae;
+  color: #056a4a;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+.seg button[data-dir="get"][aria-pressed="true"] i { color: #059669; }
+.seg button[data-dir="give"][aria-pressed="true"] {
+  background: linear-gradient(180deg, #fff7e8, #ffefd4);
+  border-color: #f0c377;
+  color: #8a5300;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+.seg button[data-dir="give"][aria-pressed="true"] i { color: #d97706; }
+.seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ---------- Buckets ---------- */
+.buckets { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+.bucket {
+  display: flex; flex-direction: column; padding: 0;
+  overflow: hidden; min-width: 0;
+  border: 1px solid #e6e9f7;
+  box-shadow: 0 10px 30px rgba(30, 36, 51, 0.07);
+}
+.bucket.receive { border-color: #cdeee0; }
+.bucket.pay { border-color: #f6e3c2; }
+
+/* Header band carries the direction's colour */
+.bucket-head { padding: 18px 22px 16px; }
+.bucket.receive .bucket-head {
+  background: linear-gradient(180deg, #e7f8f1 0%, #f7fdfa 100%);
+  border-bottom: 1px solid #d8f0e6;
+}
+.bucket.pay .bucket-head {
+  background: linear-gradient(180deg, #fdf2df 0%, #fffaf1 100%);
+  border-bottom: 1px solid #f6e6cb;
+}
+
+.b-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.b-label {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.b-label i {
+  display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 9px;
+  background: #fff; font-size: 15px; line-height: 1;
+  box-shadow: 0 2px 6px rgba(30, 36, 51, 0.09);
+}
+.bucket.receive .b-label { color: var(--get); }
+.bucket.receive .b-label i { color: #059669; }
+.bucket.pay .b-label { color: var(--give); }
+.bucket.pay .b-label i { color: #d97706; }
+
+.b-count { font-size: 0.76rem; font-weight: 600; color: #6f7c8f; white-space: nowrap; }
+.b-amount {
+  margin-top: 8px;
+  font-size: 2.1rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.bucket.receive .b-amount { color: var(--get); }
+.bucket.pay .b-amount { color: var(--give); }
+
+/* Column header strip */
+.bucket-cols,
+.lrow { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.3fr) 116px 88px 56px; gap: 12px; align-items: center; }
+.bucket-cols {
+  height: 40px; padding: 0 18px;
+  font-size: 0.67rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: #98a0b3;
+  border-bottom: 1px solid #eef1f8;
+}
+.bucket.receive .bucket-cols { background: #f3fbf8; }
+.bucket.pay .bucket-cols { background: #fdf8ef; }
+.bucket-cols .r { text-align: right; }
+
+/* Rows stay flat and quiet; only the figures carry colour */
+.row-list { max-height: 396px; overflow-y: auto; scrollbar-width: thin; }
+.row-list::-webkit-scrollbar { width: 8px; }
+.row-list::-webkit-scrollbar-thumb { background: #dfe4f2; border-radius: 99px; }
+.row-list::-webkit-scrollbar-track { background: transparent; }
+
+.lrow { height: 60px; padding: 0 18px; border-bottom: 1px solid #f1f3f9; transition: background .13s; }
+.lrow:last-child { border-bottom: 0; }
+.bucket.receive .lrow:hover,
+.bucket.receive .lrow:focus-within { background: #f2fbf7; }
+.bucket.pay .lrow:hover,
+.bucket.pay .lrow:focus-within { background: #fdf7ec; }
+
+.lrow .p-name { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow .p-purpose { font-size: 0.845rem; color: #6b7285; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow .p-date {
+  display: flex; flex-direction: column; gap: 1px;
+  font-size: 0.8rem; color: #5a6178; font-variant-numeric: tabular-nums;
+}
+.lrow .p-ago { font-size: 0.72rem; line-height: 1.3; color: #0249ed; }
+.lrow .p-amt {
+  font-size: 0.95rem; font-weight: 800; text-align: right;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+.bucket.receive .lrow .p-amt { color: var(--get); }
+.bucket.pay .lrow .p-amt { color: var(--give); }
+
+/* Bottom add action, tinted to its bucket */
+.b-foot {
+  display: flex; align-items: center; gap: 7px; width: 100%; height: 54px; padding: 0 18px;
+  border: 0; border-top: 1px dashed #dfe6f2;
+  font: inherit; font-size: 0.82rem; font-weight: 700; text-align: left; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.b-foot i { font-size: 16px; line-height: 1; }
+.bucket.receive .b-foot { background: #f6fcfa; color: var(--get); border-top-color: #d5eee4; }
+.bucket.pay .b-foot { background: #fefaf3; color: var(--give); border-top-color: #f4e5cb; }
+.bucket.receive .b-foot:hover { background: #e9f8f1; }
+.bucket.pay .b-foot:hover { background: #fdf1de; }
+.b-foot:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+/* ---------- Row actions (edit / delete) ---------- */
+.row-actions { display: flex; justify-content: flex-end; gap: 2px; opacity: 0; transition: opacity .15s; }
+.lrow:hover .row-actions,
+.lrow:focus-within .row-actions { opacity: 1; }
+@media (hover: none) { .row-actions { opacity: 1; } }
+.row-actions .icon-btn { width: 30px; height: 30px; background: transparent; color: #8b93a6; }
+.row-actions .icon-btn i { font-size: 16px; line-height: 1; }
+.row-actions .icon-btn:hover { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(30, 36, 51, 0.12); }
+.row-actions .icon-btn.del:hover { background: #fff; color: #dc2626; }
+.row-actions .icon-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* ---------- Empty state ---------- */
+.empty-row {
+  display: flex; align-items: center; justify-content: center;
+  padding: 44px 20px; text-align: center; font-size: 0.86rem; color: var(--muted);
+}
+
+/* ---------- Edit modal ---------- */
+.modal-box .seg { margin-bottom: 14px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1050px) {
+  .buckets { grid-template-columns: minmax(0, 1fr); }
+  .row-list { max-height: none; }
+}
+@media (max-width: 720px) {
+  .add-row .f,
+  .add-row .f-direction { flex: 1 1 100%; }
+  .add-row .btn.primary { flex: 1 1 100%; }
+
+  /* Rows become two lines: person + amount, then purpose + date. */
+  .bucket-cols { display: none; }
+  .lrow {
+    height: auto; padding: 11px 16px; row-gap: 3px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "name name amt"
+      "purpose date actions";
+  }
+  .lrow .p-name { grid-area: name; }
+  .lrow .p-amt { grid-area: amt; }
+  .lrow .p-purpose { grid-area: purpose; font-size: 0.8rem; }
+  .lrow .p-date { grid-area: date; font-size: 0.78rem; }
+  .lrow .row-actions { grid-area: actions; }
+
+  .bucket-head { padding-left: 16px; padding-right: 16px; }
+  .b-foot { padding: 0 16px; }
+}
+@media (max-width: 480px) {
+  .b-amount { font-size: 1.7rem; }
+  .b-label { font-size: 0.68rem; letter-spacing: 0.05em; }
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dues · ARM Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.48.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="dues.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <button type="button" class="burger" data-nav-open aria-label="Open menu" aria-controls="appDrawer" aria-expanded="false">
+        <i class="ti ti-menu-2" aria-hidden="true"></i>
+      </button>
+      <div class="brand">
+        <span class="logo">💸</span>
+        <div>
+          <h1>Dues</h1>
+          <p id="duesDate" class="muted">&nbsp;</p>
+        </div>
+      </div>
+    </div>
+    <div class="status" id="syncStatus"><span class="dot"></span><span id="syncText">Connecting…</span></div>
+  </header>
+
+  <main class="container">
+    <div id="configBanner" class="banner hidden">
+      ⚠️ Firebase is not configured yet. Open <code>firebase-config.js</code> and paste your Firebase keys, then refresh.
+    </div>
+
+    <section class="card add-panel">
+      <h2>Add entry</h2>
+      <form class="add-row" id="entryForm" autocomplete="off">
+        <div class="f f-direction">
+          <span class="flabel">Direction</span>
+          <div class="seg" role="group" aria-label="Direction">
+            <button type="button" data-dir="get" aria-pressed="true">
+              <i class="ti ti-arrow-down-left" aria-hidden="true"></i>Money to get
+            </button>
+            <button type="button" data-dir="give" aria-pressed="false">
+              <i class="ti ti-arrow-up-right" aria-hidden="true"></i>Money to give
+            </button>
+          </div>
+        </div>
+        <label class="f f-amount">Amount
+          <span class="amt-wrap">
+            <span aria-hidden="true">₹</span>
+            <input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required aria-label="Amount" />
+          </span>
+        </label>
+        <label class="f f-person">Person
+          <input type="text" name="person" maxlength="40" placeholder="Name" required />
+        </label>
+        <label class="f f-date">Date
+          <input type="date" name="date" required />
+        </label>
+        <label class="f f-purpose">Purpose
+          <input type="text" name="purpose" maxlength="80" placeholder="What was it for?" />
+        </label>
+        <button type="submit" class="btn primary">Save entry</button>
+      </form>
+    </section>
+
+    <section class="buckets">
+      <article class="card bucket receive" aria-label="Amounts to receive">
+        <div class="bucket-head">
+          <div class="b-top">
+            <span class="b-label"><i class="ti ti-arrow-down-left" aria-hidden="true"></i>Total to receive</span>
+            <span class="b-count" id="bucketGetCount">0 entries</span>
+          </div>
+          <div class="b-amount" id="bucketGetTotal">₹0</div>
+        </div>
+        <div class="bucket-cols" aria-hidden="true">
+          <span>Person</span><span>Purpose</span><span>Date</span><span class="r">Amount</span><span></span>
+        </div>
+        <div class="row-list" id="rowsGet"></div>
+        <button type="button" class="b-foot" data-add-kind="get">
+          <i class="ti ti-plus" aria-hidden="true"></i>Add to receive
+        </button>
+      </article>
+
+      <article class="card bucket pay" aria-label="Amounts to pay">
+        <div class="bucket-head">
+          <div class="b-top">
+            <span class="b-label"><i class="ti ti-arrow-up-right" aria-hidden="true"></i>Total to pay</span>
+            <span class="b-count" id="bucketGiveCount">0 entries</span>
+          </div>
+          <div class="b-amount" id="bucketGiveTotal">₹0</div>
+        </div>
+        <div class="bucket-cols" aria-hidden="true">
+          <span>Person</span><span>Purpose</span><span>Date</span><span class="r">Amount</span><span></span>
+        </div>
+        <div class="row-list" id="rowsGive"></div>
+        <button type="button" class="b-foot" data-add-kind="give">
+          <i class="ti ti-plus" aria-hidden="true"></i>Add to pay
+        </button>
+      </article>
+    </section>
+  </main>
+
+  <!-- EDIT MODAL -->
+  <div class="modal hidden" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="modal-box">
+      <h2 id="editTitle">Edit due entry</h2>
+      <form id="editForm" autocomplete="off">
+        <div class="seg" role="group" aria-label="Direction">
+          <button type="button" data-dir="get" aria-pressed="true">
+            <i class="ti ti-arrow-down-left" aria-hidden="true"></i>Money to get
+          </button>
+          <button type="button" data-dir="give" aria-pressed="false">
+            <i class="ti ti-arrow-up-right" aria-hidden="true"></i>Money to give
+          </button>
+        </div>
+        <div class="row">
+          <label>Amount
+            <input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required />
+          </label>
+          <label>Date
+            <input type="date" name="date" required />
+          </label>
+        </div>
+        <label>Person
+          <input type="text" name="person" maxlength="40" required />
+        </label>
+        <label>Purpose
+          <input type="text" name="purpose" maxlength="80" />
+        </label>
+        <div class="row actions">
+          <button type="button" class="btn ghost" id="editCancel">Cancel</button>
+          <button type="submit" class="btn primary">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="dues.js"></script>
+</body>
+</html>

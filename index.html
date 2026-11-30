@@ -7,16 +7,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.48.0/dist/tabler-icons.min.css" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="logo">💸</span>
-      <div>
-        <h1>ARM Expense Tracker</h1>
-        <p id="monthLabel" class="muted">Loading…</p>
+    <div class="top-left">
+      <button type="button" class="burger" data-nav-open aria-label="Open menu" aria-controls="appDrawer" aria-expanded="false">
+        <i class="ti ti-menu-2" aria-hidden="true"></i>
+      </button>
+      <div class="brand">
+        <span class="logo">💸</span>
+        <div>
+          <h1>ARM Expense Tracker</h1>
+          <p id="monthLabel" class="muted">Loading…</p>
+        </div>
       </div>
     </div>
     <div class="status" id="syncStatus"><span class="dot"></span><span id="syncText">Connecting…</span></div>
@@ -59,7 +65,7 @@
     <section class="grid-2">
       <div class="col">
         <!-- ADD EXPENSE -->
-        <article class="card">
+        <article class="card" id="expenses">
           <h2>➕ Add Expense</h2>
           <form id="expenseForm" autocomplete="off">
             <label>Category
@@ -82,7 +88,7 @@
         </article>
 
         <!-- ADD INCOME -->
-        <article class="card">
+        <article class="card" id="income">
           <h2>💼 Monthly Income</h2>
           <form id="incomeForm" autocomplete="off">
             <div class="row">
@@ -117,7 +123,7 @@
         </div>
 
         <!-- CHART -->
-        <article class="card">
+        <article class="card" id="categories">
           <h2>📊 Spending by Category <span class="muted small">(this month)</span></h2>
           <div class="chart-wrap">
             <canvas id="catChart"></canvas>
@@ -129,7 +135,7 @@
     </section>
 
     <!-- DAY BY DAY -->
-    <section class="card">
+    <section class="card" id="reports">
       <div class="list-head">
         <h2>🗓️ Day-by-Day Expenses</h2>
         <div class="list-controls">

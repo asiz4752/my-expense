@@ -1,37 +1,17 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getFirestore, collection, addDoc, doc, setDoc, updateDoc, deleteDoc,
+  collection, addDoc, doc, setDoc, updateDoc, deleteDoc,
   onSnapshot, query, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig, CURRENCY, LOCALE } from "./firebase-config.js";
+import {
+  db, isConfigured, money, esc, parseDate, toDateStr, toMonthKey,
+  toast, setSyncStatus
+} from "./store.js";
+import { mountNavigation } from "./nav.js";
 
 /* ============================================================
    Helpers
    ============================================================ */
 const $ = (s) => document.querySelector(s);
-
-const money = (n) =>
-  new Intl.NumberFormat(LOCALE, {
-    style: "currency", currency: CURRENCY,
-    minimumFractionDigits: 0, maximumFractionDigits: 2
-  }).format(n || 0);
-
-const pad = (n) => String(n).padStart(2, "0");
-const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const toMonthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-// Parse "YYYY-MM-DD" as a local date (avoids timezone shifts)
-const parseDate = (str) => { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d); };
-
-function toast(msg, isError = false) {
-  const t = $("#toast");
-  t.textContent = msg;
-  t.classList.toggle("error", isError);
-  t.classList.remove("hidden");
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.add("hidden"), 2600);
-}
 
 /* ============================================================
    Categories (color-coded)
@@ -55,23 +35,13 @@ const tint = (hex, a = 0.14) => {
 };
 
 /* ============================================================
-   Firebase init
+   Firebase init + navigation drawer
    ============================================================ */
-const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE");
-let db = null;
+const navigation = mountNavigation({ active: "dashboard", showBalance: true });
 
-function setStatus(state, text) {
-  const el = $("#syncStatus");
-  el.classList.remove("online", "error");
-  if (state) el.classList.add(state);
-  $("#syncText").textContent = text;
-}
-
-if (!configured) {
+if (!isConfigured) {
   $("#configBanner").classList.remove("hidden");
-  setStatus("error", "Not configured");
-} else {
-  db = getFirestore(initializeApp(firebaseConfig));
+  setSyncStatus("error", "Not configured");
 }
 
 /* ============================================================
@@ -167,14 +137,27 @@ function startListeners() {
   const q = query(collection(db, "expenses"), where("date", ">=", rangeStart), where("date", "<=", rangeEnd));
   onSnapshot(q, (snap) => {
     expenses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    setStatus("online", "Live · synced");
+    setSyncStatus("online", "Live · synced");
     fillCategoryOptions();
     renderAll();
   }, (err) => {
     console.error(err);
-    setStatus("error", "Sync error");
+    setSyncStatus("error", "Sync error");
     toast("Could not read data. Check Firestore rules & config.", true);
   });
+
+  // Dues totals feed the menu strip only — they never touch the summary cards.
+  onSnapshot(collection(db, "dues"), (snap) => {
+    let getTotal = 0;
+    let giveTotal = 0;
+    snap.forEach((d) => {
+      const data = d.data();
+      const amount = Number(data.amount) || 0;
+      if (data.kind === "give") giveTotal += amount;
+      else getTotal += amount;
+    });
+    navigation.setDuesSummary({ get: getTotal, give: giveTotal, count: snap.size });
+  }, (err) => console.error("Could not read dues for the menu.", err));
 
   onSnapshot(collection(db, "incomes"), (snap) => {
     incomes = {};
@@ -235,6 +218,8 @@ function renderAll() {
   } else {
     $("#remainingSub").innerHTML = `${pct.toFixed(0)}% used · safe to spend <b>${money(remaining / daysLeft)}</b>/day`;
   }
+
+  navigation.setBalance({ remaining, income, pct });
 
   $("#lastValue").textContent = money(lastSpent);
   if (!prev.length) {
@@ -523,4 +508,4 @@ $("#editForm").addEventListener("submit", async (ev) => {
    Go
    ============================================================ */
 renderAll();
-if (db) { setStatus("", "Connecting…"); startListeners(); }
+if (db) { setSyncStatus("", "Connecting…"); startListeners(); }
