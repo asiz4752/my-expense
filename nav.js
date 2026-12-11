@@ -25,7 +25,7 @@ const navMarkup = (active) =>
 
 const balanceMarkup = `
   <div class="drawer-foot">
-    <div class="foot-top"><span>Remaining this month</span><strong data-balance-value>${money(0)}</strong></div>
+    <div class="foot-top"><span data-balance-label>Remaining this month</span><strong data-balance-value>${money(0)}</strong></div>
     <div class="progress"><div class="progress-bar" data-balance-bar></div></div>
     <div class="foot-sub" data-balance-sub></div>
   </div>`;
@@ -140,18 +140,19 @@ export function mountNavigation({ active = "", showBalance = false } = {}) {
     },
 
     /** Month balance footer (dashboard only). */
-    setBalance({ remaining = 0, income = 0, pct = 0 } = {}) {
+    setBalance({ remaining = 0, income = 0, pct = 0, monthLabel = "this month" } = {}) {
       const value = drawer.querySelector("[data-balance-value]");
       if (!value) return;
       value.textContent = money(remaining);
       value.classList.toggle("negative", remaining < 0);
+      drawer.querySelector("[data-balance-label]").textContent = `Remaining ${monthLabel}`;
       const bar = drawer.querySelector("[data-balance-bar]");
       bar.style.width = `${Math.min(Math.max(pct, 0), 100)}%`;
       bar.style.background =
         pct >= 100 ? "var(--red)" : pct >= 75 ? "var(--amber)" : "var(--green)";
       drawer.querySelector("[data-balance-sub]").textContent = income
         ? `of ${money(income)} income`
-        : "Set this month's income";
+        : `No income recorded ${monthLabel}`;
     }
   };
 }

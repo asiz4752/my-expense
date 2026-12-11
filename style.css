@@ -49,6 +49,21 @@ body {
   background: rgba(255,255,255,0.18); padding: 7px 14px; border-radius: 999px;
   font-size: 0.8rem; font-weight: 500;
 }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.month-picker {
+  display: flex; align-items: center; gap: 8px;
+  color: rgba(255,255,255,0.82); font-size: 0.75rem; font-weight: 600;
+}
+.month-picker select {
+  width: auto; min-width: 150px;
+  padding: 7px 30px 7px 11px;
+  border: 1px solid rgba(255,255,255,0.28); border-radius: 10px;
+  background: rgba(255,255,255,0.16); color: #fff;
+  font-size: 0.78rem; font-weight: 700;
+  cursor: pointer;
+}
+.month-picker select option { background: #fff; color: var(--text); }
+.month-picker select:focus { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.18); }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; }
 .status.online .dot { background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,0.3); }
 .status.error .dot { background: #f87171; }
@@ -152,11 +167,18 @@ input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 4px 
 .list-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .list-head h2 { margin-bottom: 10px; }
 .list-controls, .list-actions { display: flex; align-items: center; gap: 8px; }
+.list-actions { flex-wrap: wrap; }
 .list-control {
   border: 0; border-radius: 8px; padding: 7px 10px; background: #f0f2ff; color: var(--primary);
   font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer;
 }
 .list-control:hover { background: #e5e8ff; }
+.list-control.download-pdf {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--primary); color: #fff;
+}
+.list-control.download-pdf:hover { background: var(--primary-dark); }
+.list-control.download-pdf:disabled { opacity: .6; cursor: wait; }
 .day-list { display: flex; flex-direction: column; gap: 18px; margin-top: 8px; }
 .day-group { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
 .day-head {
@@ -321,6 +343,9 @@ body.nav-open { overflow: hidden; }
   .brand .muted { font-size: 0.72rem; }
   .brand .logo { width: 34px; height: 34px; border-radius: 11px; font-size: 1.25rem; }
   .burger { width: 36px; height: 36px; font-size: 18px; }
+  .header-actions { gap: 8px; }
+  .month-picker span { display: none; }
+  .month-picker select { min-width: 0; width: 105px; padding-right: 8px; }
   .container { padding: 16px 12px 50px; }
   .cards { grid-template-columns: 1fr; gap: 12px; }
   .hl { grid-template-columns: 1fr; }

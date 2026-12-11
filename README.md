@@ -59,13 +59,15 @@ The app uses ES modules, so it must be served over http. Opening `index.html` by
 - `incomes/{YYYY-MM}` holds `{ month, amount }`. One document per month, so saving again updates it.
 - `dues/{autoId}` holds `{ kind, amount, person, date: "YYYY-MM-DD", purpose, createdAtMs }`, where `kind` is `"get"` (money to receive) or `"give"` (money to pay).
 
-The dashboard listens to last month and this month's expenses in real time. Open it on two devices and changes appear on both instantly. No composite index is needed.
+The dashboard listens to all expenses and incomes in real time so the analysis month selector can show any month with recorded data. Open it on two devices and changes appear on both instantly. No composite index is needed.
 
 ## Features
 
 - Add, edit and delete expenses, synced live with Firestore
 - Preset category suggestions, plus custom categories you can type
 - Monthly income per month, with remaining balance, a usage bar and a "safe to spend per day" figure
+- A month selector beside the live sync status for viewing complete summaries, category analysis and day-by-day expenses from any recorded month
+- Download the selected month's income, category totals, and complete expense list as a PDF
 - Last month's total, with a same-period comparison so the comparison is fair mid-month
 - Highest and lowest spending category, with their share of the total
 - Category bar chart with spending amounts displayed above each category, percentages and a colour-coded legend

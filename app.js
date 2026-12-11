@@ -1,9 +1,9 @@
 import {
   collection, addDoc, doc, setDoc, updateDoc, deleteDoc,
-  onSnapshot, query, where, serverTimestamp
+  onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {
-  db, isConfigured, money, esc, parseDate, toDateStr, toMonthKey,
+  db, isConfigured, money, esc, parseDate, toDateStr, toMonthKey, formatDay,
   toast, setSyncStatus
 } from "./store.js";
 import { mountNavigation } from "./nav.js";
@@ -23,7 +23,13 @@ const DEFAULT_CATS = {
   Shopping:      { color: "#ec4899", icon: "🛍️" },
   Entertainment: { color: "#eab308", icon: "🎬" },
   Health:        { color: "#10b981", icon: "💊" },
-  Others:        { color: "#64748b", icon: "📦" }
+  Savings:       { color: "#22c55e", icon: "💰" },
+  Kuri:          { color: "#6366f1", icon: "🤝" },
+  Rent:          { color: "#f43f5e", icon: "🏠" },
+  Home:          { color: "#14b8a6", icon: "🏡" },
+  Wallet:        { color: "#64748b", icon: "👛" },
+  Charity:       { color: "#ef4444", icon: "❤️" },
+  "Pan shop":    { color: "#84cc16", icon: "🌿" },
 };
 const PALETTE = ["#14b8a6", "#f43f5e", "#6366f1", "#84cc16", "#d946ef", "#06b6d4", "#fb923c", "#a855f7"];
 function hashStr(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
@@ -51,6 +57,8 @@ let expenses = [];      // { id, category, amount, date, note }
 let incomes = {};       // { "YYYY-MM": amount }
 let chart = null;
 let editingId = null;
+const currentMonthKey = toMonthKey(new Date());
+let selectedMonthKey = currentMonthKey;
 const EXPANDED_DATES_KEY = "myExpense.expandedDates";
 
 function loadExpandedDates() {
@@ -129,16 +137,11 @@ function resolveCategory(input) {
    Firestore listeners
    ============================================================ */
 function startListeners() {
-  const now = new Date();
-  const rangeStart = toDateStr(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-  const rangeEnd = toDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-
-  // Last month + current month expenses (single-field range => no composite index needed)
-  const q = query(collection(db, "expenses"), where("date", ">=", rangeStart), where("date", "<=", rangeEnd));
-  onSnapshot(q, (snap) => {
+  onSnapshot(collection(db, "expenses"), (snap) => {
     expenses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     setSyncStatus("online", "Live · synced");
     fillCategoryOptions();
+    refreshMonthOptions();
     renderAll();
   }, (err) => {
     console.error(err);
@@ -163,6 +166,7 @@ function startListeners() {
     incomes = {};
     snap.forEach((d) => { incomes[d.id] = Number(d.data().amount) || 0; });
     syncIncomeInput();
+    refreshMonthOptions();
     renderAll();
   }, (err) => console.error(err));
 }
@@ -172,35 +176,204 @@ function startListeners() {
    ============================================================ */
 function sum(list) { return list.reduce((t, e) => t + Number(e.amount || 0), 0); }
 
+function monthLabel(key, options = {}) {
+  return parseDate(`${key}-01`).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    ...options
+  });
+}
+
+function monthKeyOffset(key, offset) {
+  const [year, month] = key.split("-").map(Number);
+  return toMonthKey(new Date(year, month - 1 + offset, 1));
+}
+
+function pdfMoney(value) {
+  return `Rs. ${Number(value || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  })}`;
+}
+
+function selectedMonthExpenses() {
+  const isCurrentMonth = selectedMonthKey === currentMonthKey;
+  const todayStr = toDateStr(new Date());
+  return expenses
+    .filter((expense) =>
+      expense.date.startsWith(selectedMonthKey) && (!isCurrentMonth || expense.date <= todayStr)
+    )
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAtMs || 0) - (b.createdAtMs || 0));
+}
+
+function downloadMonthlyPdf() {
+  const jspdf = window.jspdf?.jsPDF;
+  if (!jspdf || typeof window.jspdf?.jsPDF !== "function") {
+    toast("PDF library could not be loaded. Check your internet connection.", true);
+    return;
+  }
+
+  const button = $("#downloadMonthlyPdf");
+  button.disabled = true;
+  try {
+    const monthExpenses = selectedMonthExpenses();
+    const income = incomes[selectedMonthKey] || 0;
+    const spent = sum(monthExpenses);
+    const remaining = income - spent;
+    const categoryTotals = {};
+    monthExpenses.forEach((expense) => {
+      categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + Number(expense.amount);
+    });
+    const categoryRows = Object.entries(categoryTotals)
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, amount]) => [
+        category,
+        `${monthExpenses.filter((expense) => expense.category === category).length} entries`,
+        pdfMoney(amount)
+      ]);
+    const expenseRows = monthExpenses.map((expense) => [
+      formatDay(expense.date),
+      expense.category,
+      expense.note || "-",
+      pdfMoney(expense.amount)
+    ]);
+
+    const doc = new jspdf({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const selectedMonthName = monthLabel(selectedMonthKey);
+
+    doc.setFillColor(91, 108, 255);
+    doc.rect(0, 0, pageWidth, 32, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text("ARM Expense Tracker", 14, 14);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    doc.text(`Monthly Expense Report - ${selectedMonthName}`, 14, 23);
+
+    doc.setTextColor(30, 36, 51);
+    doc.setFontSize(10);
+    doc.text(`Income: ${pdfMoney(income)}`, 14, 43);
+    doc.text(`Total expenses: ${pdfMoney(spent)}`, 78, 43);
+    doc.text(`Remaining: ${pdfMoney(remaining)}`, 145, 43);
+    doc.text(`Entries: ${monthExpenses.length}`, 14, 51);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text("Spending by Category", 14, 63);
+    doc.autoTable({
+      startY: 67,
+      head: [["Category", "Entries", "Amount"]],
+      body: categoryRows.length ? categoryRows : [["No expenses recorded", "-", pdfMoney(0)]],
+      foot: [["Total", String(monthExpenses.length), pdfMoney(spent)]],
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 9, cellPadding: 3 },
+      headStyles: { fillColor: [91, 108, 255], textColor: [255, 255, 255] },
+      footStyles: { fillColor: [238, 240, 255], textColor: [30, 36, 51], fontStyle: "bold" },
+      columnStyles: { 0: { cellWidth: 90 }, 1: { cellWidth: 35 }, 2: { halign: "right" } }
+    });
+
+    const categoryTableEnd = doc.lastAutoTable.finalY;
+    if (categoryTableEnd > pageHeight - 45) doc.addPage();
+    const detailsHeadingY = categoryTableEnd > pageHeight - 45 ? 20 : categoryTableEnd + 12;
+    const detailsTableY = categoryTableEnd > pageHeight - 45 ? 24 : categoryTableEnd + 16;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text("Expense Details", 14, detailsHeadingY);
+    doc.autoTable({
+      startY: detailsTableY,
+      head: [["Date", "Category", "Note", "Amount"]],
+      body: expenseRows.length ? expenseRows : [["-", "No expenses recorded", "-", pdfMoney(0)]],
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 8.5, cellPadding: 3, overflow: "linebreak" },
+      headStyles: { fillColor: [91, 108, 255], textColor: [255, 255, 255] },
+      columnStyles: {
+        0: { cellWidth: 29 },
+        1: { cellWidth: 42 },
+        2: { cellWidth: 80 },
+        3: { cellWidth: 30, halign: "right" }
+      },
+      didDrawPage: (data) => {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(122, 130, 150);
+        doc.text(
+          `Generated on ${new Date().toLocaleDateString("en-IN")} | Page ${data.pageNumber}`,
+          14,
+          pageHeight - 10
+        );
+      },
+      margin: { top: 14, bottom: 16 }
+    });
+
+    doc.save(`monthly-expense-${selectedMonthKey}.pdf`);
+    toast("Monthly expense PDF downloaded.");
+  } catch (error) {
+    console.error("Could not generate monthly expense PDF.", error);
+    toast("Could not create the PDF.", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function refreshMonthOptions() {
+  const select = $("#analysisMonth");
+  const months = new Set([currentMonthKey, ...Object.keys(incomes)]);
+  expenses.forEach((expense) => {
+    if (/^\d{4}-\d{2}$/.test(expense.date?.slice(0, 7))) {
+      months.add(expense.date.slice(0, 7));
+    }
+  });
+  const sorted = [...months].sort().reverse();
+  select.innerHTML = sorted.map((key) =>
+    `<option value="${key}"${key === selectedMonthKey ? " selected" : ""}>${monthLabel(key)}</option>`
+  ).join("");
+}
+
 function renderAll() {
   const now = new Date();
-  const curKey = toMonthKey(now);
-  const prevKey = toMonthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const isCurrentMonth = selectedMonthKey === currentMonthKey;
+  const selectedDate = parseDate(`${selectedMonthKey}-01`);
+  const prevKey = monthKeyOffset(selectedMonthKey, -1);
   const todayStr = toDateStr(now);
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysInMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0).getDate();
   const today = now.getDate();
+  const elapsedDays = isCurrentMonth ? today : daysInMonth;
+  const selectedMonthName = monthLabel(selectedMonthKey);
 
   $("#monthLabel").textContent =
-    now.toLocaleDateString("en-GB", { weekday: "long" }) + " " +
-    now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    isCurrentMonth
+      ? now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      : selectedMonthName;
 
-  const cur = expenses.filter((e) => e.date.startsWith(curKey) && e.date <= todayStr);
+  const cur = expenses.filter((e) =>
+    e.date.startsWith(selectedMonthKey) && (!isCurrentMonth || e.date <= todayStr)
+  );
   const prev = expenses.filter((e) => e.date.startsWith(prevKey));
 
-  const income = incomes[curKey] || 0;
+  const income = incomes[selectedMonthKey] || 0;
   const spent = sum(cur);
   const remaining = income - spent;
   const lastSpent = sum(prev);
-  const lastSamePeriod = sum(prev.filter((e) => Number(e.date.slice(8, 10)) <= today));
+  const lastComparison = isCurrentMonth
+    ? sum(prev.filter((e) => Number(e.date.slice(8, 10)) <= today))
+    : lastSpent;
 
   /* ---- Summary cards ---- */
+  $("#incomeTitle").textContent = isCurrentMonth ? "Total Monthly Income" : `${selectedMonthName} Income`;
   $("#incomeValue").textContent = money(income);
-  $("#incomeSub").textContent = income ? "Received this month" : "Add your income below ↓";
+  $("#incomeSub").textContent = income
+    ? `Received in ${selectedMonthName}`
+    : isCurrentMonth ? "Add your income below ↓" : "No income recorded for this month";
 
+  $("#spentTitle").textContent = isCurrentMonth ? "Spent This Month" : `Spent in ${selectedMonthName}`;
   $("#spentValue").textContent = money(spent);
-  const avg = today ? spent / today : 0;
+  const avg = elapsedDays ? spent / elapsedDays : 0;
   $("#spentSub").textContent = `Avg ${money(avg)}/day · ${cur.length} entr${cur.length === 1 ? "y" : "ies"}`;
 
+  $("#remainingTitle").textContent = isCurrentMonth ? "Remaining Balance" : `${selectedMonthName} Balance`;
   $("#remainingValue").textContent = money(remaining);
   const pct = income > 0 ? (spent / income) * 100 : (spent > 0 ? 100 : 0);
   const bar = $("#progressBar");
@@ -212,23 +385,34 @@ function renderAll() {
 
   const daysLeft = daysInMonth - today + 1;
   if (!income) {
-    $("#remainingSub").textContent = "Set income to see your balance";
+    $("#remainingSub").textContent = isCurrentMonth
+      ? "Set income to see your balance"
+      : "No income recorded for this month";
   } else if (remaining < 0) {
     $("#remainingSub").innerHTML = `<span class="bad">Over budget by ${money(-remaining)}</span>`;
+  } else if (!isCurrentMonth) {
+    $("#remainingSub").innerHTML = `${pct.toFixed(0)}% used · <b>${money(remaining)}</b> remaining`;
   } else {
     $("#remainingSub").innerHTML = `${pct.toFixed(0)}% used · safe to spend <b>${money(remaining / daysLeft)}</b>/day`;
   }
 
-  navigation.setBalance({ remaining, income, pct });
+  navigation.setBalance({
+    remaining,
+    income,
+    pct,
+    monthLabel: isCurrentMonth ? "this month" : `in ${selectedMonthName}`
+  });
 
+  $("#lastTitle").textContent = `${monthLabel(prevKey, { month: "short" })} Spent`;
   $("#lastValue").textContent = money(lastSpent);
   if (!prev.length) {
-    $("#lastSub").textContent = "No data for last month";
+    $("#lastSub").textContent = "No data for previous month";
   } else {
-    const diff = spent - lastSamePeriod;
-    if (diff < 0) $("#lastSub").innerHTML = `<span class="good">▼ ${money(-diff)} less</span> than same period last month`;
-    else if (diff > 0) $("#lastSub").innerHTML = `<span class="bad">▲ ${money(diff)} more</span> than same period last month`;
-    else $("#lastSub").textContent = "Same as this point last month";
+    const diff = spent - lastComparison;
+    const comparison = isCurrentMonth ? "than the same period" : "than the previous month";
+    if (diff < 0) $("#lastSub").innerHTML = `<span class="good">▼ ${money(-diff)} less</span> ${comparison}`;
+    else if (diff > 0) $("#lastSub").innerHTML = `<span class="bad">▲ ${money(diff)} more</span> ${comparison}`;
+    else $("#lastSub").textContent = isCurrentMonth ? "Same as this point last month" : "Same as the selected month";
   }
 
   /* ---- Category analysis ---- */
@@ -237,6 +421,7 @@ function renderAll() {
   const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
   renderHighLow(entries, spent);
   renderChart(entries, spent);
+  $("#chartMonthLabel").textContent = isCurrentMonth ? "(this month)" : `(${selectedMonthName})`;
 
   /* ---- Day list ---- */
   renderDayList(cur, todayStr, spent);
@@ -253,9 +438,9 @@ function renderHighLow(entries, spent) {
   }
   const [hn, ha] = entries[0];
   const [ln, la] = entries[entries.length - 1];
-  set("high", `${catIcon(hn)} ${esc(hn)}`, money(ha), `${((ha / spent) * 100).toFixed(0)}% of this month's spending — review it first`);
+  set("high", `${catIcon(hn)} ${esc(hn)}`, money(ha), `${((ha / spent) * 100).toFixed(0)}% of selected month's spending — review it first`);
   if (entries.length === 1) set("low", "—", "", "Only one category so far");
-  else set("low", `${catIcon(ln)} ${esc(ln)}`, money(la), `${((la / spent) * 100).toFixed(0)}% of this month's spending`);
+  else set("low", `${catIcon(ln)} ${esc(ln)}`, money(la), `${((la / spent) * 100).toFixed(0)}% of selected month's spending`);
 }
 
 const valueLabels = {
@@ -339,7 +524,7 @@ function renderDayList(cur, todayStr, spent) {
   const box = $("#dayList");
   $("#listSummary").textContent = cur.length ? `${cur.length} expense${cur.length === 1 ? "" : "s"} · ${money(spent)}` : "";
   if (!cur.length) {
-    box.innerHTML = `<div class="empty-state"><div class="big">🗒️</div>No expenses recorded this month yet.<br>Add your first one using the form.</div>`;
+    box.innerHTML = `<div class="empty-state"><div class="big">🗒️</div>No expenses recorded for this month.</div>`;
     return;
   }
   const groups = {};
@@ -382,6 +567,11 @@ function renderDayList(cur, todayStr, spent) {
 
 $("#expandAllDays").addEventListener("click", () => setAllDaysExpanded(true));
 $("#collapseAllDays").addEventListener("click", () => setAllDaysExpanded(false));
+$("#analysisMonth").addEventListener("change", (event) => {
+  selectedMonthKey = event.target.value;
+  renderAll();
+});
+$("#downloadMonthlyPdf").addEventListener("click", downloadMonthlyPdf);
 
 /* ============================================================
    Add expense
@@ -507,5 +697,6 @@ $("#editForm").addEventListener("submit", async (ev) => {
 /* ============================================================
    Go
    ============================================================ */
+refreshMonthOptions();
 renderAll();
 if (db) { setSyncStatus("", "Connecting…"); startListeners(); }

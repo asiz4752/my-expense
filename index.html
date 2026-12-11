@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.48.0/dist/tabler-icons.min.css" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -25,7 +27,13 @@
         </div>
       </div>
     </div>
-    <div class="status" id="syncStatus"><span class="dot"></span><span id="syncText">Connecting…</span></div>
+    <div class="header-actions">
+      <label class="month-picker" for="analysisMonth">
+        <span>Analysis month</span>
+        <select id="analysisMonth" aria-label="Choose an analysis month"></select>
+      </label>
+      <div class="status" id="syncStatus"><span class="dot"></span><span id="syncText">Connecting…</span></div>
+    </div>
   </header>
 
   <main class="container">
@@ -36,26 +44,26 @@
     <!-- SUMMARY CARDS -->
     <section class="cards">
       <article class="card stat income">
-        <div class="stat-head"><span class="chip-icon">💰</span><span>Total Monthly Income</span></div>
+        <div class="stat-head"><span class="chip-icon">💰</span><span id="incomeTitle">Total Monthly Income</span></div>
         <div class="stat-value" id="incomeValue">₹0</div>
         <div class="stat-sub" id="incomeSub">Add your income below</div>
       </article>
 
       <article class="card stat spent">
-        <div class="stat-head"><span class="chip-icon">🧾</span><span>Spent This Month</span></div>
+        <div class="stat-head"><span class="chip-icon">🧾</span><span id="spentTitle">Spent This Month</span></div>
         <div class="stat-value" id="spentValue">₹0</div>
         <div class="stat-sub" id="spentSub">1st → today</div>
       </article>
 
       <article class="card stat remaining" id="remainingCard">
-        <div class="stat-head"><span class="chip-icon">🏦</span><span>Remaining Balance</span></div>
+        <div class="stat-head"><span class="chip-icon">🏦</span><span id="remainingTitle">Remaining Balance</span></div>
         <div class="stat-value" id="remainingValue">₹0</div>
         <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
         <div class="stat-sub" id="remainingSub">&nbsp;</div>
       </article>
 
       <article class="card stat last">
-        <div class="stat-head"><span class="chip-icon">📅</span><span>Last Month Spent</span></div>
+        <div class="stat-head"><span class="chip-icon">📅</span><span id="lastTitle">Last Month Spent</span></div>
         <div class="stat-value" id="lastValue">₹0</div>
         <div class="stat-sub" id="lastSub">&nbsp;</div>
       </article>
@@ -124,7 +132,7 @@
 
         <!-- CHART -->
         <article class="card" id="categories">
-          <h2>📊 Spending by Category <span class="muted small">(this month)</span></h2>
+          <h2>📊 Spending by Category <span class="muted small" id="chartMonthLabel">(this month)</span></h2>
           <div class="chart-wrap">
             <canvas id="catChart"></canvas>
             <div class="chart-empty hidden" id="chartEmpty">No expenses yet this month</div>
@@ -143,6 +151,9 @@
           <div class="list-actions">
             <button type="button" class="list-control" id="expandAllDays">Expand All</button>
             <button type="button" class="list-control" id="collapseAllDays">Collapse All</button>
+            <button type="button" class="list-control download-pdf" id="downloadMonthlyPdf">
+              <i class="ti ti-file-type-pdf" aria-hidden="true"></i> Download PDF
+            </button>
           </div>
         </div>
       </div>
