@@ -57,6 +57,7 @@ let expenses = [];      // { id, category, amount, date, note }
 let incomes = {};       // { "YYYY-MM": amount }
 let chart = null;
 let editingId = null;
+let selectedCategory = null;
 const currentMonthKey = toMonthKey(new Date());
 let selectedMonthKey = currentMonthKey;
 const EXPANDED_DATES_KEY = "myExpense.expandedDates";
@@ -421,6 +422,7 @@ function renderAll() {
   const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
   renderHighLow(entries, spent);
   renderChart(entries, spent);
+  renderCategoryDetails(cur);
   $("#chartMonthLabel").textContent = isCurrentMonth ? "(this month)" : `(${selectedMonthName})`;
 
   /* ---- Day list ---- */
@@ -486,6 +488,11 @@ function renderChart(entries, spent) {
       options: {
         maintainAspectRatio: false,
         layout: { padding: { top: 12 } },
+        onClick: (event, elements) => {
+          if (!elements.length) return;
+          const category = chart.data.labels[elements[0].index];
+          if (category) showCategoryDetails(category);
+        },
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -516,8 +523,60 @@ function renderChart(entries, spent) {
   }
 
   $("#legend").innerHTML = entries.map(([n, v]) =>
-    `<li><span class="sw" style="background:${catColor(n)}"></span><span class="nm">${catIcon(n)} ${esc(n)}</span><span class="pc">${((v / spent) * 100).toFixed(0)}% · ${money(v)}</span></li>`
+    `<li><button type="button" class="legend-button${selectedCategory === n ? " active" : ""}" data-category="${esc(n)}" aria-label="Show expenses for ${esc(n)}" aria-pressed="${selectedCategory === n}">
+      <span class="sw" style="background:${catColor(n)}"></span>
+      <span class="legend-info">
+        <span class="nm">${catIcon(n)} ${esc(n)}</span>
+        <span class="pc">${money(v)} · ${((v / spent) * 100).toFixed(0)}%</span>
+      </span>
+    </button></li>`
   ).join("");
+}
+
+function showCategoryDetails(category) {
+  selectedCategory = category;
+  renderCategoryDetails(selectedMonthExpenses());
+  $("#categoryDetails").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function renderCategoryDetails(cur) {
+  const panel = $("#categoryDetails");
+  if (!selectedCategory) {
+    panel.classList.add("hidden");
+    return;
+  }
+
+  const filtered = cur
+    .filter((expense) => expense.category === selectedCategory)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+  if (!filtered.length) {
+    selectedCategory = null;
+    panel.classList.add("hidden");
+    return;
+  }
+
+  $("#categoryDetailsTitle").innerHTML =
+    `${catIcon(selectedCategory)} ${esc(selectedCategory)} · ${monthLabel(selectedMonthKey)}`;
+  $("#categoryDetailsList").innerHTML = filtered.map((expense) => {
+    const c = catColor(expense.category);
+    return `
+      <div class="category-detail-row">
+        <div class="category-detail-date">
+          <span class="category-detail-dot" style="background:${c}"></span>
+          <span>${formatDay(expense.date)}</span>
+        </div>
+        <div class="category-detail-note">${esc(expense.note) || "Expense"}</div>
+        <div class="category-detail-amount">${money(expense.amount)}</div>
+      </div>`;
+  }).join("");
+  panel.classList.remove("hidden");
+
+  $("#legend").querySelectorAll("[data-category]").forEach((button) => {
+    const active = button.dataset.category === selectedCategory;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
 }
 
 function renderDayList(cur, todayStr, spent) {
@@ -570,6 +629,15 @@ $("#collapseAllDays").addEventListener("click", () => setAllDaysExpanded(false))
 $("#analysisMonth").addEventListener("change", (event) => {
   selectedMonthKey = event.target.value;
   renderAll();
+});
+$("#legend").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-category]");
+  if (button) showCategoryDetails(button.dataset.category);
+});
+$("#categoryDetailsClose").addEventListener("click", () => {
+  selectedCategory = null;
+  $("#categoryDetails").classList.add("hidden");
+  $("#legend").querySelectorAll("[data-category]").forEach((button) => button.classList.remove("active"));
 });
 $("#downloadMonthlyPdf").addEventListener("click", downloadMonthlyPdf);
 
