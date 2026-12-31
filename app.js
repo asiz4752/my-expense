@@ -198,12 +198,8 @@ function pdfMoney(value) {
 }
 
 function selectedMonthExpenses() {
-  const isCurrentMonth = selectedMonthKey === currentMonthKey;
-  const todayStr = toDateStr(new Date());
   return expenses
-    .filter((expense) =>
-      expense.date.startsWith(selectedMonthKey) && (!isCurrentMonth || expense.date <= todayStr)
-    )
+    .filter((expense) => expense.date.startsWith(selectedMonthKey))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAtMs || 0) - (b.createdAtMs || 0));
 }
 
@@ -349,9 +345,7 @@ function renderAll() {
       ? now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
       : selectedMonthName;
 
-  const cur = expenses.filter((e) =>
-    e.date.startsWith(selectedMonthKey) && (!isCurrentMonth || e.date <= todayStr)
-  );
+  const cur = expenses.filter((e) => e.date.startsWith(selectedMonthKey));
   const prev = expenses.filter((e) => e.date.startsWith(prevKey));
 
   const income = incomes[selectedMonthKey] || 0;
@@ -649,7 +643,7 @@ const expCat = $("#expCategory");
 function resetExpenseForm() {
   $("#expAmount").value = "";
   $("#expNote").value = "";
-  $("#expDate").max = toDateStr(new Date());
+  $("#expDate").removeAttribute("max");
   fillCategoryOptions();
 }
 $("#expDate").value = toDateStr(new Date());
@@ -736,7 +730,7 @@ function openEdit(id) {
   editCat.value = e.category;
   $("#editAmount").value = e.amount;
   $("#editDate").value = e.date;
-  $("#editDate").max = toDateStr(new Date());
+  $("#editDate").removeAttribute("max");
   $("#editNote").value = e.note || "";
   $("#editModal").classList.remove("hidden");
 }
